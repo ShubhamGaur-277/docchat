@@ -1,0 +1,21 @@
+{
+  "name": "bedrock-rag-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chat with your documents: a RAG assistant built on AWS Bedrock (Claude + Titan embeddings), Node.js, React and pgvector.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/api & npm run dev --workspace apps/web",
+    "dev:api": "npm run dev --workspace apps/api",
+    "dev:web": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspace apps/api",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
