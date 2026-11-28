@@ -1,3 +1,6 @@
+import fastifyStatic from "@fastify/static";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -13,7 +16,11 @@ export interface ServerDeps {
   guard?: UsageGuard;
   corsOrigin: string;
   maxUploadMb: number;
+  /** Keep at most this many documents, removing the oldest. 0 = no limit. */
+  maxDocuments?: number;
   info: { provider: string; chatModel: string; vectorStore: string };
+  /** Directory of the built web app to serve (optional). */
+  webDir?: string;
   logger?: boolean;
 }
 
@@ -49,6 +56,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     }
     try {
       const document = await deps.rag.ingest(file.filename, data);
+      if (deps.maxDocuments) await pruneOldest(deps.store, deps.maxDocuments);
       return reply.code(201).send({ document });
     } catch (err) {
       if (err instanceof UnsupportedFileError) return reply.code(415).send({ error: err.message });
@@ -109,6 +117,16 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     }
   });
 
+  // Production: serve the built web app from the same origin, with SPA fallback for client routes.
+  const webDir = deps.webDir ? resolve(deps.webDir) : null;
+  if (webDir && existsSync(webDir)) {
+    await app.register(fastifyStatic, { root: webDir, wildcard: false });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.method === "GET" && !req.url.startsWith("/api/")) return reply.sendFile("index.html");
+      return reply.code(404).send({ error: "Not found." });
+    });
+  }
+
   return app;
 }
 
@@ -125,4 +143,13 @@ export function describeUpstreamError(err: unknown): string {
   if (name === "CredentialsProviderError" || /Could not load credentials/i.test(message))
     return "No AWS credentials found. Run `aws configure` or `aws sso login`, or set AWS_PROFILE.";
   return "Something went wrong talking to the AI service. Check the server logs.";
+}
+
+/** Removes the oldest documents until at most `max` remain. */
+export async function pruneOldest(store: VectorStore, max: number): Promise<void> {
+  const docs = await store.listDocuments();
+  const excess = docs.length - max;
+  if (excess <= 0) return;
+  const oldest = [...docs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, excess);
+  for (const d of oldest) await store.deleteDocument(d.id);
 }

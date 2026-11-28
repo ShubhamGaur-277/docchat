@@ -16,8 +16,14 @@ const schema = z.object({
   PORT: z.coerce.number().int().default(3001),
   /** 127.0.0.1 for local dev; set 0.0.0.0 inside a container. */
   HOST: z.string().default("127.0.0.1"),
+  /** Built web app to serve from the API (production single-service deploys). */
+  WEB_DIST_DIR: z.string().optional(),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   MAX_UPLOAD_MB: z.coerce.number().positive().default(15),
+  /** Public demos: keep at most this many documents (oldest removed first). 0 = no limit. */
+  MAX_DOCUMENTS: z.coerce.number().int().min(0).default(0),
+  /** Folder of sample documents to load when the knowledge base starts empty. */
+  SEED_DIR: z.string().optional(),
   TOP_K: z.coerce.number().int().min(1).max(20).default(5),
   /** Max model tokens per UTC day (embeddings + chat). 0 disables. 300k ≈ a few US cents on Nova Lite. */
   DAILY_TOKEN_LIMIT: z.coerce.number().int().min(0).default(300_000),
