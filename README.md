@@ -1,5 +1,7 @@
 # DocChat: chat with your documents on AWS Bedrock
 
+![docchat overview](docs/cover.png)
+
 Upload PDFs, Markdown or text files and ask questions in plain English. Answers stream in word by word, are grounded **only** in your documents, and cite the exact file and page they came from.
 
 **Stack:** Node.js 22 · TypeScript · Fastify · AWS Bedrock (Amazon Nova or Claude + Titan Text Embeddings V2) · PostgreSQL + pgvector · React 19 · Vite
