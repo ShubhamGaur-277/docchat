@@ -1,0 +1,16 @@
+name: Keep demo awake
+
+# Render's free plan sleeps a service after 15 minutes without traffic.
+# Pinging the health endpoint every 10 minutes keeps the public demo warm.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping health endpoint
+        run: curl -fsS --retry 3 --retry-delay 20 --max-time 60 https://docchat-demo-3gsn.onrender.com/api/health
